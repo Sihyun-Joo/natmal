@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="매일 밤 12시에 바뀌는 한국어 낱말 유사도 추측 게임">
+<meta name="description" content="매일 밤 11시에 바뀌는 한국어 낱말 유사도 추측 게임">
 <style>body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}</style>
 <title>낱말온도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -193,7 +193,7 @@ footer b { color: var(--ink); font-weight: 600; }
   <details class="help">
     <summary>어떻게 하나요?</summary>
     <ul>
-      <li>매일 밤 12시(한국 시간)에 새 정답 낱말이 정해져요. 모두에게 같은 낱말이에요.</li>
+      <li>매일 밤 11시(한국 시간)에 새 정답 낱말이 정해져요. 모두에게 같은 낱말이에요.</li>
       <li>정답은 늘 <b>두 글자 이상의 일반 명사</b>예요. 고유명사, 동사, 부사는 정답이 되지 않아요.</li>
       <li>아무 낱말이나 넣으면 정답과 뜻이 얼마나 가까운지 <b>온도</b>로 알려 줘요. 100°가 정답이에요.</li>
       <li>정답과 가장 가까운 낱말 1,000개 안에 들면 <b>순위</b>가 나와요. 1위가 정답 바로 옆이에요.</li>
@@ -221,7 +221,8 @@ footer b { color: var(--ink); font-weight: 600; }
   const hasBatchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
   const josa = (w, a, b) => w + (hasBatchim(w) ? a : b);
   const fmt = (t) => (t >= 100 ? '100.00' : t.toFixed(2));
-  const kstDayIndex = (ms) => Math.floor((ms + KST) / DAY);
+  const SHIFT = 3600000; // a new word starts at 23:00 KST, one hour before midnight
+  const kstDayIndex = (ms) => Math.floor((ms + KST + SHIFT) / DAY);
   const dayKeyOf = (idx) => new Date(idx * DAY).toISOString().slice(0, 10);
 
   let meta, words, wordIndex, N, D, V, norms;
@@ -450,7 +451,7 @@ footer b { color: var(--ink); font-weight: 600; }
     const best = bestRank();
     const fn = game.finalN || realCount();
     const hintTxt = game.hintUsed ? '힌트 1번 쓰고 ' : '';
-    p.textContent = game.solved ? `${hintTxt}${fn}번 만에 맞혔어요. 오늘 밤 12시에 새 낱말이 나와요.` : `${hintTxt}${fn}번 재고 포기했어요${best <= 1000 ? ` (가장 가까웠던 건 ${best}위)` : ''}. 오늘 밤 12시에 새 낱말이 나와요.`;
+    p.textContent = game.solved ? `${hintTxt}${fn}번 만에 맞혔어요. 밤 11시에 새 낱말이 나와요.` : `${hintTxt}${fn}번 재고 포기했어요${best <= 1000 ? ` (가장 가까웠던 건 ${best}위)` : ''}. 밤 11시에 새 낱말이 나와요.`;
     const btns = document.createElement('div'); btns.className = 'row-btns';
     const cp = document.createElement('button'); cp.className = 'btn'; cp.type = 'button'; cp.textContent = '결과 복사하기';
     cp.addEventListener('click', () => copyResult(cp));
@@ -611,7 +612,7 @@ footer b { color: var(--ink); font-weight: 600; }
   // ---------- clock / day rollover ----------
   function tick() {
     const now = Date.now();
-    const left = DAY - ((now + KST) % DAY);
+    const left = DAY - ((now + KST + SHIFT) % DAY);
     const h = Math.floor(left / 3600000), m = Math.floor(left / 60000) % 60, s = Math.floor(left / 1000) % 60;
     $('clock').textContent = [h, m, s].map((x) => String(x).padStart(2, '0')).join(':');
     if (meta && day && kstDayIndex(now) !== day.idx) { setupDay(kstDayIndex(now)); $('msg').textContent = '자정이 지나 새 낱말로 바뀌었어요.'; }
