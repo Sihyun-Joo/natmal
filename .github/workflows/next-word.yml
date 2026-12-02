@@ -1,0 +1,57 @@
+name: 새 낱말로 바꾸기
+
+# Actions 탭에서 "Run workflow"를 누르면 모든 사람의 정답 낱말이 다음 낱말로 바뀐다.
+# 매일 밤 11시(KST) 자동 교체는 그대로 유지된다.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "몇 분 뒤에 바꿀까요? (0이면 바로)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: next-word
+
+jobs:
+  next-word:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 바꿀 시각 기록
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, time
+          try:
+              m = max(0.0, float(os.environ.get("MINUTES") or 0))
+          except ValueError:
+              m = 0.0
+          at = int((time.time() + m * 60) * 1000)
+          with open("schedule.json") as f:
+              s = json.load(f)
+          s.setdefault("skips", []).append(at)
+          with open("schedule.json", "w") as f:
+              json.dump(s, f, indent=1)
+              f.write("\n")
+          print(f"새 낱말 시각: {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(at / 1000 + 9 * 3600))} KST")
+          EOF
+
+      - name: 저장
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "새 낱말로 바꾸기 (${MINUTES}분 뒤)"
+          git push
+
+      - name: 사이트 다시 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
